@@ -1,0 +1,6 @@
+# 顔写真のテスト画像と、大きな元絵・企画メモは入れない
+tests/fixtures/
+素材/
+企画書.md
+__pycache__/
+node_modules/

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>おばけ はみがき</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+<video id="cam" playsinline muted></video>
+<canvas id="stage"></canvas>
+
+<main id="home" class="screen">
+  <h1>おばけ はみがき</h1>
+  <p class="lead">だれが みがく？</p>
+  <div id="players"></div>
+  <button id="openSet" class="sub"><img class="ico" src="assets/ui/gear.webp" alt="">せってい</button>
+</main>
+
+<section id="loading" class="screen" hidden>
+  <p id="loadMsg" role="status"></p>
+  <button id="cancel" class="sub"><img class="ico" src="assets/ui/back.webp" alt="">もどる</button>
+</section>
+
+<section id="play" class="screen" hidden>
+  <div class="top">
+    <svg viewBox="0 0 120 92" class="mouth" aria-hidden="true">
+      <rect x="2" y="2" width="116" height="88" rx="40" fill="#b8485a"/>
+      <!-- 鏡と同じ向き：本人の右が、画面の右 -->
+      <path data-zone="L-up" d="M14 42 Q14 14 40 11 L43 27 Q30 29 29 42Z"/>
+      <path data-zone="F-up" d="M43 11 H77 L74 27 H46Z"/>
+      <path data-zone="R-up" d="M106 42 Q106 14 80 11 L77 27 Q90 29 91 42Z"/>
+      <path data-zone="L-dn" d="M14 50 Q14 78 40 81 L43 65 Q30 63 29 50Z"/>
+      <path data-zone="F-dn" d="M43 81 H77 L74 65 H46Z"/>
+      <path data-zone="R-dn" d="M106 50 Q106 78 80 81 L77 65 Q90 63 91 50Z"/>
+    </svg>
+    <div class="info">
+      <strong id="zone"></strong>
+      <div class="time"><img class="ico" src="assets/ui/clock.webp" alt=""><div class="bar"><i id="timeBar"></i></div></div>
+    </div>
+    <button id="quit" class="sub"><img class="ico" src="assets/ui/back.webp" alt="">やめる</button>
+  </div>
+  <div class="bottom">
+    <span id="hint" role="status"></span>
+    <span class="count">やっつけた <b id="defeated">0</b></span>
+  </div>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div class="card">
+    <h2 id="praise"></h2>
+    <p class="gain"><img class="ico" src="assets/ui/star.webp" alt=""><span id="gain"></span></p>
+    <div class="bar"><i id="growBar"></i></div>
+    <p id="next"></p>
+    <div class="row">
+      <button id="shot"><img class="ico" src="assets/ui/camera.webp" alt="">しゃしんを とる</button>
+      <button id="again" class="sub">おしまい</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="settings">
+  <h2>せってい</h2>
+  <label>じかん
+    <select data-set="minutes"><option value="1">1ぷん</option><option value="2">2ふん</option><option value="3">3ぷん</option></select></label>
+  <label>はブラシを もつ て
+    <select data-set="handed"><option value="R">みぎ</option><option value="L">ひだり</option></select></label>
+  <label>うごきの はんてい
+    <select data-set="sens"><option value="high">やさしい</option><option value="mid">ふつう</option><option value="low">きびしい</option></select></label>
+  <label>おと <input type="checkbox" data-set="sound"></label>
+  <label>うごき ひかえめ <input type="checkbox" data-set="calm"></label>
+  <p class="note">カメラの映像は、この端末の中だけで使います。外には送りません。仕上げみがきは、おうちの人がしてください。</p>
+  <button id="closeSet">とじる</button>
+</dialog>
+
+<pre id="debug" hidden></pre>
+<span id="demoTag" hidden>デモ（カメラなし）</span>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+:root { --night: #29325c; --ink: #262a45; --paper: #fff8ea; --go: #f2b632; --good: #2f8f6b; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--night); color: var(--ink); font-family: "UD デジタル 教科書体 NP", "UD Digi Kyokasho NP", "BIZ UDGothic", "Hiragino Maru Gothic ProN", sans-serif; }
+#cam { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+[data-screen="play"] #stage, [data-screen="result"] #stage { visibility: visible; }
+.screen { position: fixed; inset: 0; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+
+button { font: inherit; font-size: 1.25rem; font-weight: 700; min-height: 56px; padding: 8px 24px; border: 0; border-radius: 18px; background: var(--go); color: var(--ink); cursor: pointer; }
+.ico { width: 1.6em; height: 1.6em; object-fit: contain; flex: none; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+button.sub { background: var(--paper); font-size: 1.05rem; min-height: 48px; padding: 8px 18px; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 4px solid #6cc4ff; outline-offset: 2px; }
+
+#home { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; overflow: auto; color: var(--paper); text-align: center; }
+h1 { margin: 0; font-size: clamp(1.9rem, 7vw, 3.2rem); }
+.lead { margin: 0; font-size: 1.4rem; }
+#players { display: grid; grid-template-columns: repeat(4, minmax(0, 180px)); gap: 14px; margin: 8px 0; }
+.player { display: flex; flex-direction: column; align-items: center; padding: 8px 8px 14px; background: #3c4780; color: var(--paper); border-radius: 26px; }
+.player canvas { width: 100%; max-width: 150px; }
+.player small { font-size: 1rem; font-weight: 400; }
+@media (max-width: 620px) { #players { grid-template-columns: repeat(2, minmax(0, 160px)); } .player canvas { max-width: 110px; } }
+
+/* 縦長の1枚を使い回す。横長の画面では、洗面台が見える下側を出す */
+#home, #loading { background: var(--night) url(assets/ui/bg_tall.webp) center bottom / cover; }
+h1, .lead, #loadMsg { text-shadow: 0 2px 8px #10163a; }
+#loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; color: var(--paper); font-size: 1.4rem; text-align: center; }
+
+#play { display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+#play button { pointer-events: auto; }
+.top { display: flex; align-items: center; gap: 12px; }
+.mouth { width: clamp(84px, 22vw, 132px); flex: none; filter: drop-shadow(0 2px 6px #0006); }
+.mouth path { fill: #f4efe6; opacity: .55; }
+.mouth path.on { fill: var(--go); opacity: 1; stroke: #fff; stroke-width: 3; }
+.info { flex: 1; min-width: 0; background: var(--paper); border-radius: 18px; padding: 8px 14px 12px; }
+.info strong { font-size: clamp(1.15rem, 4.6vw, 1.7rem); }
+.bar { height: 14px; border-radius: 7px; background: #d9d2c2; overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; background: var(--good); border-radius: 7px; }
+.time { display: flex; align-items: center; gap: 8px; }
+.time .bar { flex: 1; margin: 0; }
+.gain { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+.bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bottom span { background: var(--paper); border-radius: 18px; padding: 8px 18px; font-size: clamp(1.1rem, 4.4vw, 1.5rem); font-weight: 700; }
+#hint[data-state="good"] { background: var(--good); color: #fff; }
+#hint[data-state="lost"] { background: var(--go); }
+
+#result { display: flex; align-items: flex-end; justify-content: center; }
+.card { width: min(520px, 100%); background: var(--paper); border-radius: 28px; padding: 18px 22px 22px; text-align: center; }
+.card h2 { margin: 0; font-size: clamp(1.3rem, 6.6vw, 2.1rem); word-break: keep-all; animation: pop .5s ease-out; }
+.card button.sub { background: #e6dcc4; }
+.card p { margin: 6px 0; font-size: 1.2rem; }
+.row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+@keyframes pop { 0% { transform: scale(.4); } 70% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .card h2 { animation: none; } }
+
+dialog { border: 0; border-radius: 26px; padding: 22px; width: min(440px, 92vw); background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: #0009; }
+dialog h2 { margin: 0 0 8px; }
+dialog label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; font-size: 1.15rem; }
+select { font: inherit; padding: 8px 12px; min-height: 44px; border-radius: 12px; border: 2px solid #8b8671; background: #fff; color: var(--ink); }
+input[type="checkbox"] { width: 32px; height: 32px; accent-color: var(--good); }
+.note { font-size: .95rem; line-height: 1.6; }
+#debug { position: fixed; left: 8px; bottom: 90px; margin: 0; padding: 8px; background: #000b; color: #9f9; font: 13px/1.4 monospace; }
+#demoTag { position: fixed; right: 8px; bottom: 4px; color: #fff; background: #0008; padding: 2px 8px; border-radius: 6px; font-size: 13px; }
+/* 縦長の画面：題名を窓の絵の下に置く */
+@media (orientation: portrait) { #home { padding-top: 14vh; } }
+/* 幅の狭いスマホ：みがく場所の名前が折り返さないように、やめるの絵を省く */
+.info strong { white-space: nowrap; }
+@media (max-width: 480px) { #quit .ico { display: none; } .top { gap: 8px; } }
+/* iPad：手をのばして使うので、文字・ボタン・相棒のカードを大きくする */
+@media (min-width: 700px) and (min-height: 600px) {
+  html { font-size: 125%; }
+  h1 { font-size: 3.4rem; }
+  .mouth { width: 170px; }
+  .info strong { font-size: 2rem; }
+  .bar { height: 20px; border-radius: 10px; }
+  .bottom span { font-size: 1.6rem; }
+  .card { width: min(640px, 100%); }
+  dialog { width: min(600px, 92vw); }
+  #players { grid-template-columns: repeat(4, minmax(0, 230px)); gap: 18px; }
+  .player canvas { max-width: 190px; }
+}
+@media (min-width: 700px) and (min-height: 600px) and (orientation: portrait) {
+  /* 窓の絵を上に見せて、その下に2列で並べる */
+  #home { background-position: center top; padding-top: 24vh; }
+  #players { grid-template-columns: repeat(2, minmax(0, 250px)); }
+}
+/* 横向き：かぶりものの顔が隠れないように、案内を左に寄せて短くする */
+@media (min-width: 900px) and (orientation: landscape) {
+  .mouth { width: 124px; }
+  .info { flex: 0 0 auto; width: 250px; }
+  .info strong { font-size: 1.65rem; }
+  #quit { margin-left: auto; }
+}
