@@ -1,7 +1,7 @@
 import { BrushDetector, SENSITIVITY } from './brush.js';
 import { Session, ZONES, levelOf, addResult } from './game.js';
 import { Tracker, DemoSource } from './tracker.js';
-import { PALETTE, ready, drawGhost, drawHood, drawGerm, drawStar, mouthOf } from './draw.js';
+import { PALETTE, ready, drawGhost, drawHood, drawGerm, drawStar, drawGuide, mouthOf } from './draw.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -34,6 +34,7 @@ let face = null, pose = null, input = { brushing: false, pos: null, near: false 
 let fx = [], buddy = null, fps = 0;
 // 相棒の食べる動き。bite: ひと口の進み(0〜1、1で口がとじている) / gulp: のみこんだ直後のふくらみ / busy: 最後にみがいてからの秒数
 let bite = 1, gulp = 0, busy = 9;
+let guide = null; // お手本の歯ブラシ。u, v は口から見た位置（顔の幅 = 1）、a はこさ
 function show(name) {
   screen = name; document.body.dataset.screen = name;
   for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== name;
@@ -102,7 +103,7 @@ async function start(c) {
   if (id !== run) return;
   detector = new BrushDetector({ amp: SENSITIVITY[store.set.sens] });
   session = new Session({ minutes: Number(params.get('min')) || Number(store.set.minutes), handed: store.set.handed });
-  fx = []; bite = 1; gulp = 0; busy = 9; buddy = null; pose = null; faceSeen = -1e9;
+  fx = []; bite = 1; gulp = 0; busy = 9; guide = null; buddy = null; pose = null; faceSeen = -1e9;
   setZone(); show('play');
   lockScreen();
 }
@@ -217,6 +218,15 @@ function render(t, dt, { dpr, W, H, src, vw, vh, s, ox, oy, faceOk }) {
   if (!pose || !faceOk) return;
   const calm = store.set.calm, u = Math.min(pose.w, W * 0.5, H * 0.5), lv = levelOf(playerOf(color.id).points).level;
   drawHood(g, pose, color, t);
+
+  if (screen === 'play') { // お手本：いまみがく場所で、半透明の歯ブラシが小さく動く
+    const z = ZONES[session.zone], up = z.id.endsWith('up'), dir = store.set.handed === 'R' ? 1 : -1;
+    const to = { u: z.side === 'R' ? 0.15 : z.side === 'L' ? -0.15 : 0, v: up ? -0.03 : 0.03, a: busy < 0.8 ? 0.42 : 0.68 }; // みがけている間はうすくする
+    guide ??= { ...to };
+    const q = 1 - Math.exp(-dt * 5); for (const n in to) guide[n] = lerp(guide[n], to[n], q);
+    const p = at(pose, guide.u + Math.sin(t * (calm ? 6 : 13)) * (calm ? 0.025 : 0.045), guide.v);
+    drawGuide(g, p.x, p.y, pose.w * 0.8, { roll: pose.roll, dir, up, alpha: guide.a });
+  }
 
   // 食べている1匹だけは、相棒の手前に描く（かじった跡が見えるように）
   const germs = front => {

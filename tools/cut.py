@@ -1,7 +1,7 @@
 """緑背景の絵を切り抜き、おばけを4色にして app/assets に書き出す。
 
 使い方: python obake-hamigaki/tools/cut.py
-入力: 素材/raw/{ghost1..5,hood2,germ}.png
+入力: 素材/raw/{ghost1..5,hood2,germ,brush}.png
 出力: app/assets/{名前}_{色a..d}.webp と germ.webp、確認用の 素材/一覧.png
 """
 from pathlib import Path
@@ -92,6 +92,10 @@ def main():
     germ.save(OUT / 'germ.webp', quality=88)
     germ.save(PNG / 'おばけはみがき_germ.png')
     made.append(germ)
+    brush = key(RAW / 'brush.png')
+    brush.save(OUT / 'brush.webp', quality=88)
+    brush.save(PNG / 'おばけはみがき_brush.png')
+    made.append(brush)
     cell, cols = 230, 4
     rows = -(-len(made) // cols)
     sheet = Image.new('RGB', (cell * cols, cell * rows), (70, 84, 130))

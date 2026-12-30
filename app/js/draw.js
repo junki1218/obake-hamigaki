@@ -8,7 +8,7 @@ export const PALETTE = [
 
 const images = {};
 const load = name => { const im = images[name] = new Image(); im.src = `assets/${name}.webp`; return im; };
-const names = ['germ', 'ui/star', ...PALETTE.flatMap(c => ['hood', 'ghost1', 'ghost2', 'ghost3', 'ghost4', 'ghost5'].map(n => `${n}_${c.id}`))];
+const names = ['germ', 'brush', 'ui/star', ...PALETTE.flatMap(c => ['hood', 'ghost1', 'ghost2', 'ghost3', 'ghost4', 'ghost5'].map(n => `${n}_${c.id}`))];
 /** 絵がそろうのを待つ。1枚読めなくても、仮の絵で続ける */
 export const ready = Promise.all(names.map(n => load(n).decode().catch(() => {})));
 
@@ -112,6 +112,17 @@ export function drawHood(g, f, color, t) {
     eyes(g, r * 1.6, -r * 0.3, r * 0.45, t % 4 < 0.15 ? 'happy' : undefined);
   }
   g.restore();
+}
+
+// お手本の歯ブラシの絵の中の、毛先のまんなかの位置。絵全体の幅・高さに対する割合
+const TIP = { x: 0.110, y: 0.048 };
+/** お手本の歯ブラシ。(x, y) に毛先を当てる。dir: 柄がのびる向き(1=右)、up: 上の歯なら真 */
+export function drawGuide(g, x, y, len, { roll, dir, up, alpha }) {
+  const im = images.brush;
+  if (!im?.complete || !im.naturalWidth) return;
+  const h = len * im.naturalHeight / im.naturalWidth;
+  g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(roll); g.scale(dir, up ? 1 : -1);
+  g.drawImage(im, -len * TIP.x, -h * TIP.y, len, h); g.restore();
 }
 
 let bitten; // かじられた絵を作る下書き
