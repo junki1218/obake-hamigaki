@@ -1,7 +1,7 @@
 import { BrushDetector, SENSITIVITY } from './brush.js';
 import { Session, ZONES, levelOf, addResult } from './game.js';
 import { Tracker, DemoSource } from './tracker.js';
-import { PALETTE, ready, drawGhost, drawHood, drawGerm, drawShot } from './draw.js';
+import { PALETTE, ready, drawGhost, drawHood, drawGerm, drawStar, mouthOf } from './draw.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -31,7 +31,9 @@ function beep(freqs, len = 0.12, type = 'triangle', vol = 0.12) {
 // ---- 画面 ----
 let screen = 'home', color = PALETTE[0], tracker, demo, stream, wake, session, detector;
 let face = null, pose = null, input = { brushing: false, pos: null, near: false };
-let fx = [], hits = [], attack = 0, buddy = null, lastShot = 0, fps = 0;
+let fx = [], buddy = null, fps = 0;
+// 相棒の食べる動き。bite: ひと口の進み(0〜1、1で口がとじている) / gulp: のみこんだ直後のふくらみ / busy: 最後にみがいてからの秒数
+let bite = 1, gulp = 0, busy = 9;
 function show(name) {
   screen = name; document.body.dataset.screen = name;
   for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== name;
@@ -100,7 +102,7 @@ async function start(c) {
   if (id !== run) return;
   detector = new BrushDetector({ amp: SENSITIVITY[store.set.sens] });
   session = new Session({ minutes: Number(params.get('min')) || Number(store.set.minutes), handed: store.set.handed });
-  fx = []; hits = []; buddy = null; pose = null; faceSeen = -1e9;
+  fx = []; bite = 1; gulp = 0; busy = 9; buddy = null; pose = null; faceSeen = -1e9;
   setZone(); show('play');
   lockScreen();
 }
@@ -139,9 +141,9 @@ const at = (f, u, v) => ({
 const germPos = (f, z, i) => clampIn(germRaw(f, z, i), Math.min(f.w, innerWidth * 0.5) * 0.17, innerWidth, innerHeight);
 function germRaw(f, z, i) {
   const s = z.side === 'R' ? 1 : z.side === 'L' ? -1 : 0, up = z.id.endsWith('up') ? -1 : 1;
-  if (s) return at(f, s * (0.62 + (i % 2) * 0.22), up * 0.1 + (i - 2) * 0.17);
+  if (s) return at(f, s * (0.74 + (i % 2) * 0.22), up * 0.1 + (i - 2) * 0.17);
   // 前の上は、目にかぶらないように顔の両わきへ分ける
-  if (up < 0) return at(f, [-0.85, -0.62, 0.62, 0.85, 0.74][i], [-0.3, -0.05, -0.05, -0.3, -0.55][i]);
+  if (up < 0) return at(f, [-0.98, -0.76, 0.76, 0.98, 0.98][i], [-0.3, -0.05, -0.05, -0.3, -0.55][i]);
   return at(f, (i - 2) * 0.27, 0.55 + (i % 2) * 0.12);
 }
 const clampIn = (p, m, W, H) => ({ x: Math.min(W - m, Math.max(m, p.x)), y: Math.min(H - m, Math.max(m, p.y)) });
@@ -171,7 +173,7 @@ function frame(now) {
     })();
     if (face) faceSeen = now;
     input = detector.update(now, face, r.hand && P(r.hand.x, r.hand.y));
-    if (input.stroke && input.brushing) shoot(now);
+    if (input.stroke && input.brushing) chomp();
     frames.push(now); while (now - frames[0] > 2000) frames.shift(); fps = frames.length / 2;
   }
   const faceOk = now - faceSeen < 1500;
@@ -179,10 +181,11 @@ function frame(now) {
 
   if (screen === 'play') {
     for (const e of session.tick(dt, { faceOk, ...input })) {
-      if (e.type === 'defeat') { burst(germPos(pose, ZONES[session.zone], e.index)); beep([880, 1320], 0.1); }
+      if (e.type === 'defeat') { swallow(germPos(pose, ZONES[session.zone], e.index)); beep([880, 1320], 0.1); }
       if (e.type === 'zone') { setZone(); beep([659, 880], 0.15); }
       if (e.type === 'done') finish();
     }
+    busy = input.brushing ? 0 : busy + dt;
     $('hint').textContent = !faceOk ? 'かおを うつしてね' : input.brushing ? 'いいね！' : 'シャカシャカ しよう';
     $('hint').dataset.state = !faceOk ? 'lost' : input.brushing ? 'good' : 'wait';
     $('timeBar').style.width = `${(1 - session.elapsed / session.total) * 100}%`;
@@ -195,13 +198,14 @@ function frame(now) {
   }
 }
 
-function shoot(now) {
-  attack = 1;
-  const i = session.target;
-  if (i < 0 || !buddy || screen !== 'play' || now - lastShot < 180 || fx.length > 40) return;
-  lastShot = now; fx.push({ type: 'shot', x: buddy.x, y: buddy.y, x0: buddy.x, y0: buddy.y, i, zone: session.zone, t: 0 });
-  beep([420 + Math.random() * 120], 0.07, 'sine', 0.07);
+/** 手が1回折り返すたびに、ひと口。かんでいる途中の折り返しは数えない */
+function chomp() {
+  if (bite < 1 || !buddy?.there || screen !== 'play') return;
+  bite = 0; beep([250 + Math.random() * 60, 170], 0.06, 'square', 0.04);
+  if (store.set.calm) return;
+  for (let n = 0; n < 3; n++) fx.push({ type: 'crumb', x: buddy.mx, y: buddy.my, vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 80, t: 0 });
 }
+function swallow(p) { gulp = 1; fx.push({ type: 'gulp', x: p.x, y: p.y, t: 0 }); burst(p); }
 function burst(p) {
   const n = store.set.calm ? 4 : 12;
   for (let i = 0; i < n; i++) { const a = i / n * 6.28; fx.push({ type: 'bit', x: p.x, y: p.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, t: 0 }); }
@@ -214,39 +218,65 @@ function render(t, dt, { dpr, W, H, src, vw, vh, s, ox, oy, faceOk }) {
   const calm = store.set.calm, u = Math.min(pose.w, W * 0.5, H * 0.5), lv = levelOf(playerOf(color.id).points).level;
   drawHood(g, pose, color, t);
 
-  if (screen === 'play') {
+  // 食べている1匹だけは、相棒の手前に描く（かじった跡が見えるように）
+  const germs = front => {
     const z = ZONES[session.zone];
     session.germHp.forEach((hp, i) => {
       if (hp <= 0) return;
-      const p = germPos(pose, z, i); hits[i] = Math.max(0, (hits[i] ?? 0) - dt * 5);
-      drawGerm(g, p.x, p.y, u * 0.13, { hp, t: calm ? 0 : t, i, hit: calm ? 0 : hits[i] });
+      const p = germPos(pose, z, i), mine = i === session.target;
+      if ((mine && !!buddy?.there) !== front) return;
+      drawGerm(g, p.x, p.y, u * 0.13, { hp, t: calm ? 0 : t, i, hit: mine && bite < 1 && !calm ? 1 : 0, from: mine && buddy ? Math.atan2(buddy.my - p.y, buddy.mx - p.x) : 0 });
     });
+  };
+  if (screen === 'play') germs(false);
+  // ふだんは利き手と反対側のななめ上に浮かぶ。みがいている間は、ばいきんのところへ食べに行く
+  const side = store.set.handed === 'R' ? -1 : 1, base = u * (0.2 + lv * 0.02);
+  const eating = screen === 'play' && busy < 0.8 && session.target >= 0;
+  let goal, lean = 0;
+  const r = buddy ? buddy.r : base;
+  if (eating) {
+    // 顔をかくさないように、ばいきんの外がわから近づく。ひと口ごとに前へ出る
+    const p = germPos(pose, ZONES[session.zone], session.target), m = mouthOf(lv, color, r);
+    const a = Math.atan2(p.y - pose.my, p.x - pose.mx), d = u * 0.13 + r * (0.3 - 0.35 * Math.sin(bite * Math.PI));
+    goal = clampIn({ x: p.x + Math.cos(a) * d - m.x, y: p.y + Math.sin(a) * d - m.y }, r * 1.1, W, H);
+    lean = -Math.cos(a) * 0.16;
+  } else {
+    // 画面が狭いと顔に重なるので、そのときは下のすみに立たせる
+    const narrow = screen === 'play' && W < pose.w * 2.4; // 結果画面では下にカードが出る
+    goal = narrow
+      ? { x: side < 0 ? r * 1.5 : W - r * 1.5, y: H - r * 1.4 - 130 }
+      : clampIn(at(pose, side * 1.15, -0.75), r * 1.6, W, H);
+    if (!calm) goal.y += Math.sin(t * 2) * r * 0.15;
   }
-  // 相棒は利き手と反対側のななめ上に浮かび、頭の動きに少し遅れてついてくる
-  const side = store.set.handed === 'R' ? -1 : 1, r = u * (0.2 + lv * 0.02);
-  // 画面が狭いと顔に重なるので、そのときは下のすみに立たせる
-  const narrow = screen === 'play' && W < pose.w * 2.4; // 結果画面では下にカードが出る
-  const goal = narrow
-    ? { x: side < 0 ? r * 1.5 : W - r * 1.5, y: H - r * 1.4 - 130 }
-    : clampIn(at(pose, side * 0.95, -0.75), r * 1.6, W, H);
-  if (!calm) goal.y += Math.sin(t * 2) * r * 0.15;
-  buddy ??= { ...goal };
-  const k = 1 - Math.exp(-dt * 6); buddy.x = lerp(buddy.x, goal.x, k); buddy.y = lerp(buddy.y, goal.y, k);
-  attack = Math.max(0, attack - dt * 5);
-  drawGhost(g, buddy.x, buddy.y, r, { color, level: lv, t: calm ? 0 : t, attack: calm ? attack * 0.4 : attack, mood: screen === 'result' ? 'happy' : undefined });
+  buddy ??= { ...goal, r: base, lean: 0 };
+  const k = 1 - Math.exp(-dt * (eating ? 11 : 6));
+  buddy.x = lerp(buddy.x, goal.x, k); buddy.y = lerp(buddy.y, goal.y, k);
+  buddy.r = lerp(buddy.r, eating ? base * 0.85 : base, k); buddy.lean = lerp(buddy.lean, lean, k);
+  const there = eating && Math.hypot(goal.x - buddy.x, goal.y - buddy.y) < buddy.r;
+  const m = mouthOf(lv, color, buddy.r); buddy.mx = buddy.x + m.x; buddy.my = buddy.y + m.y;
+  bite = Math.min(1, bite + dt / 0.24); gulp = Math.max(0, gulp - dt * 3.5);
+  // 飛んでいく間は口をあけて待ち、着いたらパクパクする
+  const open = bite < 1 ? Math.sin(bite * Math.PI) : eating && !there ? 0.8 : 0;
+  drawGhost(g, buddy.x, buddy.y, buddy.r, { color, level: lv, t: calm ? 0 : t, open, lean: buddy.lean, gulp: calm ? 0 : gulp, mood: screen === 'result' ? 'happy' : undefined });
+  if (screen === 'play' && buddy.there) germs(true);
+  buddy.there = there; // 前後の描き分けが1コマの中で変わらないように、最後に更新する
 
   fx = fx.filter(f => {
     f.t += dt;
-    if (f.type === 'shot') {
-      if (f.zone !== session.zone || screen !== 'play') return false;
-      const p = germPos(pose, ZONES[f.zone], f.i), q = f.t / 0.28;
-      if (q >= 1) { hits[f.i] = 1; return false; }
-      drawShot(g, lerp(f.x0, p.x, q), lerp(f.y0, p.y, q) - Math.sin(q * Math.PI) * u * 0.18, u * 0.05, color);
-      return true;
+    if (f.type === 'gulp') { // のこりが口に吸いこまれる
+      const q = f.t / 0.18; if (q >= 1) return false;
+      g.save(); g.globalAlpha = 1 - q * 0.5;
+      drawGerm(g, lerp(f.x, buddy.mx, q), lerp(f.y, buddy.my, q), u * 0.13 * (1 - q * 0.8), { hp: 0.2, t: 0, i: 0 });
+      g.restore(); return true;
+    }
+    if (f.type === 'crumb') {
+      if (f.t > 0.45) return false;
+      f.vy += 500 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+      g.fillStyle = '#9366b8'; g.beginPath(); g.arc(f.x, f.y, u * 0.014, 0, 7); g.fill(); return true;
     }
     if (f.t > 0.5) return false;
     f.x += f.vx * dt; f.y += f.vy * dt;
-    g.globalAlpha = 1 - f.t / 0.5; drawShot(g, f.x, f.y, u * 0.035, color, true); g.globalAlpha = 1;
+    g.globalAlpha = 1 - f.t / 0.5; drawStar(g, f.x, f.y, u * 0.035); g.globalAlpha = 1;
     return true;
   });
 }

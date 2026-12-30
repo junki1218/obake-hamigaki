@@ -1,8 +1,10 @@
 :root { --night: #29325c; --ink: #262a45; --paper: #fff8ea; --go: #f2b632; --good: #2f8f6b; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Mochiy Pop One は太さが1種類。機械で太らせると字がつぶれるので止める */
+html { font-synthesis: none; word-spacing: .22em; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
-body { background: var(--night); color: var(--ink); font-family: "UD デジタル 教科書体 NP", "UD Digi Kyokasho NP", "BIZ UDGothic", "Hiragino Maru Gothic ProN", sans-serif; }
+body { background: var(--night); color: var(--ink); font-family: "Mochiy Pop One", "UD デジタル 教科書体 NP", "UD Digi Kyokasho NP", "BIZ UDGothic", "Hiragino Maru Gothic ProN", sans-serif; }
 #cam { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 [data-screen="play"] #stage, [data-screen="result"] #stage { visibility: visible; }
@@ -61,7 +63,7 @@ dialog h2 { margin: 0 0 8px; }
 dialog label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; font-size: 1.15rem; }
 select { font: inherit; padding: 8px 12px; min-height: 44px; border-radius: 12px; border: 2px solid #8b8671; background: #fff; color: var(--ink); }
 input[type="checkbox"] { width: 32px; height: 32px; accent-color: var(--good); }
-.note { font-size: .95rem; line-height: 1.6; }
+.note { font: 700 .95rem/1.6 "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif; }
 #debug { position: fixed; left: 8px; bottom: 90px; margin: 0; padding: 8px; background: #000b; color: #9f9; font: 13px/1.4 monospace; }
 #demoTag { position: fixed; right: 8px; bottom: 4px; color: #fff; background: #0008; padding: 2px 8px; border-radius: 6px; font-size: 13px; }
 /* 縦長の画面：題名を窓の絵の下に置く */
